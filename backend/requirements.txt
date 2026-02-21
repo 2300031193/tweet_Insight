@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+tweepy
+transformers
+torch
+python-dotenv
+sentencepiece
+protobuf
