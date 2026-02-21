@@ -1,12 +1,17 @@
-from transformers import pipeline
+from models.hf_api import query_huggingface
 
 class ToxicityModel:
-    def __init__(self):
-        self.pipeline = pipeline("text-classification", model="unitary/toxic-bert", top_k=None)
-    
     def analyze(self, text: str):
-        results = self.pipeline(text)[0]
-        toxic_score = next((item['score'] for item in results if item['label'] == 'toxic'), 0)
+        result = query_huggingface("unitary/toxic-bert", {"inputs": text})
+        
+        toxic_score = 0.0
+        scores = {}
+        
+        if result and isinstance(result, list) and isinstance(result[0], list):
+            for r in result[0]:
+                scores[r['label']] = r['score']
+                if r['label'] == 'toxic':
+                    toxic_score = r['score']
         
         risk_level = "Low"
         if toxic_score > 0.8:
@@ -18,7 +23,7 @@ class ToxicityModel:
         if toxic_score > 0.8:
             classification = "Abusive"
             
-        return {"toxicity_score": toxic_score, "risk_level": risk_level, "classification": classification, "scores": {r['label']: r['score'] for r in results}}
+        return {"toxicity_score": toxic_score, "risk_level": risk_level, "classification": classification, "scores": scores}
 
 toxicity_model = None
 

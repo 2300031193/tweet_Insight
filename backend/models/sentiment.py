@@ -1,16 +1,19 @@
-from transformers import pipeline
+from models.hf_api import query_huggingface
 
 class SentimentModel:
-    def __init__(self):
-        self.pipeline = pipeline("sentiment-analysis", model="cardiffnlp/twitter-roberta-base-sentiment", top_k=None)
-    
     def analyze(self, text: str):
-        results = self.pipeline(text)[0]
-        mapping = {"LABEL_0": "Negative", "LABEL_1": "Neutral", "LABEL_2": "Positive"}
+        result = query_huggingface("cardiffnlp/twitter-roberta-base-sentiment", {"inputs": text})
         
-        scores = {mapping[res['label']]: res['score'] for res in results}
+        scores = {"Negative": 0.0, "Neutral": 0.0, "Positive": 0.0}
         
-        tone = max(scores, key=scores.get)
+        if result and isinstance(result, list) and isinstance(result[0], list):
+            mapping = {"LABEL_0": "Negative", "LABEL_1": "Neutral", "LABEL_2": "Positive"}
+            for item in result[0]:
+                label_mapped = mapping.get(item['label'], item['label'])
+                if label_mapped in scores:
+                    scores[label_mapped] = item['score']
+                    
+        tone = max(scores, key=scores.get) if scores else "Neutral"
         
         return {"tone": tone, "scores": scores}
 

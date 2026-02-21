@@ -1,17 +1,19 @@
-from transformers import pipeline
+from models.hf_api import query_huggingface
 
 class SummarizerModel:
-    def __init__(self):
-        self.pipeline = pipeline("summarization", model="Falconsai/text_summarization")
-        
     def analyze(self, text: str):
         if len(text.split()) < 10:
             return text
         try:
-            result = self.pipeline(text, max_length=50, min_length=10, do_sample=False)
-            return result[0]['summary_text']
+            result = query_huggingface(
+                "Falconsai/text_summarization", 
+                {"inputs": text, "parameters": {"max_length": 50, "min_length": 10, "do_sample": False}}
+            )
+            if result and isinstance(result, list) and 'summary_text' in result[0]:
+                return result[0]['summary_text']
         except:
-             return text
+            pass
+        return text
 
 summarizer_model = None
 
